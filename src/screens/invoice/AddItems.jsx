@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Minus, Trash2, ChevronDown, Package, Percent } from 'lucide-react';
+import { Plus, Minus, Trash2, ChevronDown, Package, Percent, Search } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import Header from '../../components/ui/Header';
 import Button from '../../components/ui/Button';
@@ -12,6 +12,7 @@ const AddItems = () => {
   const { invoiceDraft, productTypes, addItemToDraft, updateItemInDraft, removeItemFromDraft, calculateTotals, calculateItemFinal } = useApp();
   
   const [showTypeSheet, setShowTypeSheet] = useState(false);
+  const [typeSearch, setTypeSearch] = useState('');
   const [currentItem, setCurrentItem] = useState({ type: '', value: '', qty: 1, discount_percent: 10 });
   const [editingItemId, setEditingItemId] = useState(null);
   const [errors, setErrors] = useState({});
@@ -19,9 +20,24 @@ const AddItems = () => {
   const items = invoiceDraft.items || [];
   const { subtotal, discountAmount, total } = calculateTotals(items);
 
+  const visibleTypes = useMemo(() => {
+    const search = typeSearch.trim().toLowerCase();
+    return productTypes
+      // Ignore malformed docs without a usable name: one bad record must not blank the whole screen
+      .filter(type => typeof type.name === 'string' && type.name.trim() !== '')
+      .filter(type => !search || type.name.toLowerCase().includes(search))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [productTypes, typeSearch]);
+
+  const closeTypeSheet = () => {
+    setShowTypeSheet(false);
+    setTypeSearch('');
+  };
+
   const handleSelectType = (type) => {
     setCurrentItem(prev => ({ ...prev, type: type.name }));
-    setShowTypeSheet(false);
+    if (errors.type) setErrors(prev => ({ ...prev, type: '' }));
+    closeTypeSheet();
   };
 
   const handleAddItem = () => {
@@ -313,11 +329,24 @@ const AddItems = () => {
       {/* Product Type Bottom Sheet */}
       <BottomSheet
         isOpen={showTypeSheet}
-        onClose={() => setShowTypeSheet(false)}
+        onClose={closeTypeSheet}
         title="Select Product Type"
+        fixedHeight
       >
+        <div className="relative mb-3">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+            <Search className="w-4 h-4 text-gray-400" />
+          </div>
+          <input
+            type="text"
+            value={typeSearch}
+            onChange={(e) => setTypeSearch(e.target.value)}
+            placeholder="Search product types"
+            className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 focus:border-primary-500 focus:ring-primary-500"
+          />
+        </div>
         <div className="space-y-2">
-          {productTypes.map((type) => (
+          {visibleTypes.map((type) => (
             <button
               key={type.id}
               onClick={() => handleSelectType(type)}
@@ -326,13 +355,16 @@ const AddItems = () => {
               <span className="font-medium text-gray-900">{type.name}</span>
             </button>
           ))}
+          {visibleTypes.length === 0 && (
+            <p className="text-center text-sm text-gray-500 py-6">No matching product types</p>
+          )}
         </div>
         <div className="mt-4 pt-4 border-t border-gray-100">
           <Button 
             variant="ghost" 
             fullWidth
             onClick={() => {
-              setShowTypeSheet(false);
+              closeTypeSheet();
               navigate('/products');
             }}
           >
