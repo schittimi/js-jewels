@@ -3,21 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { MessageCircle, Mail, Link2, Bell, Check, Home, Loader2, Upload, CheckCircle, XCircle } from 'lucide-react';
 import { ref, uploadBytes } from 'firebase/storage';
 import { useApp } from '../../context/AppContext';
-import { storage } from '../../config/firebase';
+import { storage, getStorageForBucket } from '../../config/firebase';
 import Header from '../../components/ui/Header';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import { generateInvoicePDF, preloadPDFAssets } from '../../utils/pdfGenerator';
-
-// Get storage bucket from environment or construct from project ID
-const STORAGE_BUCKET = import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 
-  `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.appspot.com`;
-
-// Generate direct public URL (works with public storage rules)
-const getDirectPdfUrl = (invoiceId) => {
-  const encodedPath = encodeURIComponent(`invoices/${invoiceId}.pdf`);
-  return `https://firebasestorage.googleapis.com/v0/b/${STORAGE_BUCKET}/o/${encodedPath}?alt=media`;
-};
+import { getPdfLocation } from '../../utils/pdfLink';
 
 const ShareInvoice = () => {
   const navigate = useNavigate();
@@ -34,24 +25,31 @@ const ShareInvoice = () => {
     return null;
   }
 
-  // Pre-formed direct URL - works immediately after upload completes
-  const pdfUrl = getDirectPdfUrl(currentInvoice.invoice_id);
+  // Pre-formed public URL - works immediately after upload completes
+  const pdfLocation = getPdfLocation(currentInvoice);
+  const pdfUrl = pdfLocation.url;
 
   const shareMessage = `JS Fashion Jewellery
-Invoice: ${currentInvoice.invoice_id}
+Invoice: ${currentInvoice.invoice_id}${currentInvoice.customer_name ? `\nCustomer: ${currentInvoice.customer_name}` : ''}
 Total: ₹${currentInvoice.total.toLocaleString()}${currentInvoice.discount_percent > 0 ? ` (after ${currentInvoice.discount_percent}% discount)` : ''}
 View attached invoice ↓`;
 
   // Background upload function (non-blocking)
   const uploadInBackground = async (blob) => {
+    // Short-link PDFs have a fixed object name and write-once rules, so never upload them twice
+    if (!pdfLocation.legacy && (currentInvoice.pdfUploaded || uploadStatus === 'uploading')) return;
+
     setUploadStatus('uploading');
     
     try {
-      const fileName = `invoices/${currentInvoice.invoice_id}.pdf`;
-      const storageRef = ref(storage, fileName);
+      const targetStorage = pdfLocation.legacy ? storage : getStorageForBucket(pdfLocation.bucket);
+      const storageRef = ref(targetStorage, pdfLocation.path);
       
       await uploadBytes(storageRef, blob, {
         contentType: 'application/pdf',
+        ...(!pdfLocation.legacy && {
+          contentDisposition: `inline; filename="${currentInvoice.invoice_id}.pdf"`
+        }),
         customMetadata: {
           invoiceId: currentInvoice.invoice_id,
           customerName: currentInvoice.customer_name || ''

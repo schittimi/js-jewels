@@ -7,16 +7,7 @@ import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import BottomSheet from '../../components/ui/BottomSheet';
 import { generateInvoicePDF } from '../../utils/pdfGenerator';
-
-// Get storage bucket from environment or construct from project ID
-const STORAGE_BUCKET = import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 
-  `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.appspot.com`;
-
-// Generate direct public URL (works with public storage rules)
-const getDirectPdfUrl = (invoiceId) => {
-  const encodedPath = encodeURIComponent(`invoices/${invoiceId}.pdf`);
-  return `https://firebasestorage.googleapis.com/v0/b/${STORAGE_BUCKET}/o/${encodedPath}?alt=media`;
-};
+import { getPdfLocation } from '../../utils/pdfLink';
 
 const InvoiceDetails = () => {
   const navigate = useNavigate();
@@ -55,11 +46,11 @@ const InvoiceDetails = () => {
     
     // Check if PDF was uploaded previously
     if (invoice.pdfUploaded) {
-      // Use the pre-formed URL directly
-      const pdfUrl = getDirectPdfUrl(invoice.invoice_id);
+      // Use the stored PDF link directly
+      const pdfUrl = getPdfLocation(invoice).url;
       
       const shareMessage = `JS Fashion Jewellery
-Invoice: ${invoice.invoice_id}
+Invoice: ${invoice.invoice_id}${invoice.customer_name ? `\nCustomer: ${invoice.customer_name}` : ''}
 Total: ₹${invoice.total.toLocaleString()}${invoice.discount_percent > 0 ? ` (after ${invoice.discount_percent}% discount)` : ''}
 View attached invoice ↓
 
@@ -71,7 +62,7 @@ ${pdfUrl}`;
     } else {
       // PDF was never uploaded, share without link
       const shareMessage = `JS Fashion Jewellery
-Invoice: ${invoice.invoice_id}
+Invoice: ${invoice.invoice_id}${invoice.customer_name ? `\nCustomer: ${invoice.customer_name}` : ''}
 Total: ₹${invoice.total.toLocaleString()}${invoice.discount_amount > 0 ? ` (includes discount)` : ''}`;
       
       const encodedMessage = encodeURIComponent(shareMessage);

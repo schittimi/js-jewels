@@ -11,7 +11,8 @@ import {
   orderBy,
   onSnapshot 
 } from 'firebase/firestore'
-import { db } from '../config/firebase'
+import { db, PDF_BUCKET } from '../config/firebase'
+import { generatePdfName } from '../utils/pdfLink'
 
 const AppContext = createContext()
 
@@ -112,6 +113,8 @@ export function AppProvider({ children }) {
       ...invoiceData,
       invoice_id: `Inv_${Date.now()}`,
       userId: user.uid,
+      // Where the shareable PDF will be stored; generated now so the link is known before upload
+      ...(PDF_BUCKET ? { pdfName: generatePdfName(), pdfBucket: PDF_BUCKET } : {}),
       created_at: Date.now(),
       updated_at: Date.now()
     }

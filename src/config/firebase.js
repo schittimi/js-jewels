@@ -22,4 +22,9 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 
+// Optional dedicated public bucket for shareable invoice PDFs (short links).
+// When unset, new invoices keep using the default bucket and the long Firebase link.
+export const PDF_BUCKET = import.meta.env.VITE_PDF_BUCKET || '';
+export const getStorageForBucket = (bucket) => getStorage(app, `gs://${bucket}`);
+
 export default app;
