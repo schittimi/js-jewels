@@ -2,6 +2,8 @@
 
 A mobile-first Progressive Web App (PWA) for jewellery shop billing.
 
+> 📐 **Architecture, data model, flows, conventions and known quirks:** see [ARCHITECTURE.md](./ARCHITECTURE.md). Where it differs from this README (e.g. storage is Firestore, not LocalStorage), `ARCHITECTURE.md` is current.
+
 ## Features
 
 - 📱 **Mobile-first PWA** - Works on any device, installable
@@ -52,6 +54,8 @@ VITE_FIREBASE_PROJECT_ID=your_project_id
 VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
 VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
 VITE_FIREBASE_APP_ID=your_app_id
+# Optional: dedicated public bucket for short invoice links (see ARCHITECTURE.md §6.4 for required setup)
+VITE_PDF_BUCKET=your_pdf_bucket
 ```
 
 4. Start development server:
