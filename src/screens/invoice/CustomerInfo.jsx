@@ -87,7 +87,7 @@ const CustomerInfo = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-[100dvh] bg-white flex flex-col">
       <Header title="Customer Details" showBack showHome />
 
       <div className="flex-1 px-4 py-6">
@@ -180,8 +180,8 @@ const CustomerInfo = () => {
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="px-4 py-4 border-t border-gray-100 safe-area-bottom">
+      {/* Footer: pinned to the bottom of the visible area so the button never needs a scroll (100vh is taller than the visible screen while the mobile browser's address bar shows) */}
+      <div className="sticky bottom-0 z-10 px-4 py-4 bg-white border-t border-gray-100 safe-area-bottom">
         <Button fullWidth size="lg" onClick={handleContinue}>
           Continue to Items
         </Button>
